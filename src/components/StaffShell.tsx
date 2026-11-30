@@ -28,6 +28,7 @@ const NAV: Record<Staff["role"], { href: string; key: DictKey; icon: NavItem["ic
     { href: "/money", key: "money", icon: "money" },
     { href: "/messages", key: "messages", icon: "messages" },
     { href: "/reports", key: "reports", icon: "reports" },
+    { href: "/admin/staff", key: "staffNav", icon: "staff" },
     { href: "/pro", key: "proNav", icon: "pro" },
   ],
   admin: [
