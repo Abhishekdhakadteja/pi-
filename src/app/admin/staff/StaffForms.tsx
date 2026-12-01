@@ -50,7 +50,7 @@ export function InviteForm({ canInviteDoctor, clinicName }: { canInviteDoctor: b
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const errText = (e: string) =>
-    e === "phoneTaken" ? w.phoneTaken : e === "tooMany" ? w.tooMany : t(e as ErrorCode);
+    e === "phoneTaken" ? w.phoneTaken : e === "alreadyHere" ? w.alreadyHere : e === "tooMany" ? w.tooMany : t(e as ErrorCode);
   return (
     <div className="flex flex-col gap-3">
       <form
@@ -140,7 +140,7 @@ export function ActiveToggle({ id, active }: { id: string; active: boolean }) {
         onClick={() =>
           start(async () => {
             const r = await setStaffActive(id, !active);
-            setErr(r.ok ? null : r.error === "lastOne" ? w.lastOne : r.error === "phoneTaken" ? w.phoneTaken : t(r.error));
+            setErr(r.ok ? null : r.error === "lastOne" ? w.lastOne : r.error === "phoneTaken" ? w.phoneTaken : r.error === "movedOut" ? w.movedOut : t(r.error));
           })
         }
       >

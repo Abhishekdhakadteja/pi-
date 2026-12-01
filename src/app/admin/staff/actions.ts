@@ -51,9 +51,10 @@ export async function addStaff(form: FormData): Promise<Res> {
 /**
  * Switch a staff login off (or back on). The database decides who may do it (set_staff_active):
  * same clinic only, doctor → attenders only, never yourself, never the last doctor/admin.
- * Switching off also blocks the login itself, so an open session on their phone stops at once.
+ * Switching off ends every open session (database) and blocks the login itself, so their phone is
+ * logged out at once and the mobile number is free for another clinic's invite.
  */
-export async function setStaffActive(id: string, active: boolean): Promise<{ ok: true } | { ok: false; error: ErrorCode | "lastOne" | "phoneTaken" }> {
+export async function setStaffActive(id: string, active: boolean): Promise<{ ok: true } | { ok: false; error: ErrorCode | "lastOne" | "phoneTaken" | "movedOut" }> {
   const me = await assertRole(["admin", "doctor"]);
   if (id === me.id) return { ok: false, error: "cannotRemoveSelf" };
   const supabase = await supabaseServer();
@@ -61,6 +62,7 @@ export async function setStaffActive(id: string, active: boolean): Promise<{ ok:
   if (error) {
     if (error.code === "P0002") return { ok: false, error: "lastOne" };
     if (error.code === "23505") return { ok: false, error: "phoneTaken" };
+    if (error.code === "P0003") return { ok: false, error: "movedOut" };
     if (error.code === "P0001") return { ok: false, error: "cannotRemoveSelf" };
     return { ok: false, error: "err_not_allowed" };
   }
@@ -76,7 +78,7 @@ export async function setStaffActive(id: string, active: boolean): Promise<{ ok:
 
 export type InviteRes =
   | { ok: true; code: string; link: string; expiresAt: string }
-  | { ok: false; error: "err_name" | "err_phone" | "err_not_allowed" | "phoneTaken" | "tooMany" | "err_generic" };
+  | { ok: false; error: "err_name" | "err_phone" | "err_not_allowed" | "phoneTaken" | "alreadyHere" | "tooMany" | "err_generic" };
 
 /** Doctor/admin makes a one-time invite link for one person's mobile number. */
 export async function createInvite(form: FormData): Promise<InviteRes> {
@@ -92,6 +94,7 @@ export async function createInvite(form: FormData): Promise<InviteRes> {
   const { data, error } = await supabase.rpc("create_staff_invite", { p_role: role, p_name: name, p_phone: phone });
   if (error || !data) {
     if (error?.code === "23505") return { ok: false, error: "phoneTaken" };
+    if (error?.code === "P0004") return { ok: false, error: "alreadyHere" };
     if (error?.code === "54000") return { ok: false, error: "tooMany" };
     if (error?.code === "42501") return { ok: false, error: "err_not_allowed" };
     return { ok: false, error: "err_generic" };

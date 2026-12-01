@@ -8,7 +8,7 @@ import type { DictKey } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; name: string; phone: string | null; email: string | null; role: string; active: boolean };
+type Row = { id: string; name: string; phone: string | null; email: string | null; role: string; active: boolean; moved_out_at?: string | null };
 type Inv = { id: string; name: string; phone: string; role: string; expires_at: string; used_at: string | null; revoked_at: string | null };
 type Log = { id: number; user_id: string | null; action: string; record_table: string; time: string };
 
@@ -21,7 +21,7 @@ export default async function StaffPage() {
   const [{ data }, { data: invites }, { data: logs }] = await Promise.all([
     supabase
       .from("users")
-      .select("id, name, phone, email, role, active")
+      .select("*") // "*" so this page also works before the 1 Dec SQL adds moved_out_at
       .eq("clinic_id", staff.clinic_id)
       .order("active", { ascending: false })
       .order("created_at"),
@@ -57,13 +57,14 @@ export default async function StaffPage() {
                   {t(`role_${u.role}` as DictKey)}
                   {u.phone && ` · ${u.phone}`}
                   {u.email && !u.email.endsWith("@staff.clinicease.local") && ` · ${u.email}`}
-                  {!u.active && ` · ${t("inactive")}`}
+                  {!u.active && ` · ${u.moved_out_at ? w.movedOutTag : t("inactive")}`}
                 </span>
               </span>
-              {canToggle(staff, u) && <ActiveToggle id={u.id} active={u.active} />}
+              {canToggle(staff, u) && !u.moved_out_at && <ActiveToggle id={u.id} active={u.active} />}
             </li>
           ))}
         </ul>
+        <p className="mt-2 text-sm text-slate-500">{w.removedHelp}</p>
       </section>
 
       <section className="card mb-4" data-testid="invite-section">
