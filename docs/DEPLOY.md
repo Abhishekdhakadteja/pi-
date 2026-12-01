@@ -116,3 +116,9 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 - पेमेंट के बाद: `/owner` → "मरीज़ Health Pro चालू करें" → मोबाइल + महीने → लिंक WhatsApp पर भेजें। लिंक `PATIENT_SESSION_SECRET` से साइन होता है, बदला नहीं जा सकता।
 - सीमा: लिंक दूसरा व्यक्ति भी खोल सकता है (कोड शेयर होने का खतरा)। बाद में मरीज़ लॉगिन (OTP) आने पर कोड एक फोन नंबर से बँध जाएगा।
 - Play Store ऐप (TWA) में डिजिटल सब्सक्रिप्शन बेचने के लिए Google Play Billing का नियम लागू हो सकता है; वेबसाइट से UPI पर बेचना ठीक है।
+
+## GST (अभी बंद)
+
+GSTIN मिलने तक ऐप कोई GST नहीं जोड़ता: Basic ₹499, Pro ₹2,999 वगैरह सीधे यही रकम Razorpay पर कटती है।
+GSTIN मिलते ही Netlify → Environment variables में `NEXT_PUBLIC_GSTIN` = अपना 15 अक्षर का GSTIN डालें और फिर से deploy करें।
+उसके बाद हर कीमत पर "+ 18% GST" दिखेगा और Razorpay रकम में 18% जुड़ जाएगा। Razorpay Payment Button (Basic) की रकम Razorpay डैशबोर्ड में अलग से बदलनी होगी।

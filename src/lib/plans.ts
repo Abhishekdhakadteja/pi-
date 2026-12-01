@@ -10,8 +10,17 @@ export type PaidPlanId = Exclude<PlanId, "basic">;
 export type BuyablePlanId = PlanId;
 export type Cycle = "month" | "year" | "first_month";
 
-/** GST added on top of every price shown (SaaS, 18%). */
-export const GST_RATE = 0.18;
+/**
+ * GST is OFF until we have a GSTIN: charging GST without one is not allowed.
+ * To switch it on later, set NEXT_PUBLIC_GSTIN (15 characters) in Netlify and redeploy:
+ * every price, the Razorpay amount and the "+ 18% GST" labels then follow automatically.
+ */
+export const GSTIN = (process.env.NEXT_PUBLIC_GSTIN ?? "").trim().toUpperCase();
+export const GST_ENABLED = /^[0-9A-Z]{15}$/.test(GSTIN);
+/** GST added on top of every price shown (SaaS, 18%), or 0 while GST is off. */
+export const GST_RATE = GST_ENABLED ? 0.18 : 0;
+/** Small label under a price, e.g. "+ 18% GST"; empty while GST is off. */
+export const GST_LABEL = GST_ENABLED ? "+ 18% GST" : "";
 /** Razorpay standard fee (2%) plus 18% GST on that fee. */
 export const GATEWAY_FEE = 0.02 * 1.18;
 export const PRO_TRIAL_DAYS = 14;
@@ -158,7 +167,7 @@ export function aiAllowed(state: Pick<PlanState, "pro">): boolean {
 
 export const pctOff = (mrp: number, price: number) => Math.round((1 - price / mrp) * 100);
 
-/** Price (₹, before GST) of one purchase. */
+/** Price (₹, before any GST) of one purchase. */
 export function priceOf(plan: BuyablePlanId, cycle: Cycle): number {
   const p = PLANS[plan];
   if (cycle === "year") return p.year;
@@ -169,7 +178,7 @@ export function priceOf(plan: BuyablePlanId, cycle: Cycle): number {
   return p.month;
 }
 
-/** Amount Razorpay charges, in paise, GST included. */
+/** Amount Razorpay charges, in paise (GST added only when GST_ENABLED). */
 export function amountPaise(plan: BuyablePlanId, cycle: Cycle): number {
   return Math.round(priceOf(plan, cycle) * (1 + GST_RATE) * 100);
 }
@@ -188,7 +197,7 @@ export function monthlyCost(plan: PaidPlanId, usage = 1): number {
   return Math.round(UNIT_COST.infraPerClinic + hardware + services * usage);
 }
 
-/** Profit per clinic per month at a given monthly revenue (GST excluded: it goes to the government). */
+/** Profit per clinic per month at a given monthly revenue (any GST is excluded: it goes to the government). */
 export function monthlyProfit(plan: PaidPlanId, revenuePerMonth: number, usage = 1) {
   const cost = monthlyCost(plan, usage) + Math.round(revenuePerMonth * (1 + GST_RATE) * GATEWAY_FEE);
   const profit = revenuePerMonth - cost;

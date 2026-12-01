@@ -160,8 +160,7 @@ export function PricingPlans({ lang, ctx }: { lang: Lang; ctx: PricingContext })
           <span className="pb-1 text-slate-400">{yearly ? w.perYear : w.perMonth}</span>
         </div>
         <div className="text-xs text-slate-500">
-          {w.plusGst}
-          {yearly ? ` · ${w.yearEquals(rupees(Math.round(p.year / 12)))}` : ""}
+          {[w.plusGst, yearly ? w.yearEquals(rupees(Math.round(p.year / 12))) : ""].filter(Boolean).join(" · ")}
         </div>
       </div>
     );

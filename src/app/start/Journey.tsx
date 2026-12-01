@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { checkup, inr, offerDaysLeft, PAINS, PLAN_NAME, type Pain, ADMIN_SAVED, FOLLOWUP_SHARE, REMINDER_RECOVERY, WORK_DAYS } from "@/lib/funnel";
-import { PLANS, pctOff } from "@/lib/plans";
+import { GST_ENABLED, PLANS, pctOff } from "@/lib/plans";
 import { waLink } from "@/lib/whatsapp";
 import { loadJourney, saveJourney, track } from "@/lib/journey-client";
 
@@ -56,7 +56,7 @@ const W = {
     launch: "लॉन्च ऑफ़र",
     daysLeft: (d: number, end: string) => (d > 0 ? `ऑफ़र ${d} दिन और (${end} तक)` : "लॉन्च ऑफ़र ख़त्म"),
     first: "पहला महीना",
-    then: (p: string) => `फिर ${p}/महीना · +GST · कभी भी बंद करें`,
+    then: (p: string) => `फिर ${p}/महीना${GST_ENABLED ? " · +GST" : ""} · कभी भी बंद करें`,
     safe: ["Basic: 30 दिन मुफ़्त", "Pro: 14 दिन का trial ऐप के अंदर", "आपका डेटा सिर्फ़ आपका, भारत में सुरक्षित", "सेटअप हम करवाते हैं, 10 मिनट"],
     wa: "WhatsApp पर चालू करवाएँ",
     waSub: "आपका नतीजा मैसेज में भरा होगा, बस Send दबाएँ",
@@ -105,7 +105,7 @@ const W = {
     launch: "Launch offer",
     daysLeft: (d: number, end: string) => (d > 0 ? `Offer: ${d} more days (till ${end})` : "Launch offer over"),
     first: "First month",
-    then: (p: string) => `then ${p}/month · +GST · cancel anytime`,
+    then: (p: string) => `then ${p}/month${GST_ENABLED ? " · +GST" : ""} · cancel anytime`,
     safe: ["Basic: 30 days free", "Pro: 14-day trial inside the app", "Your data is yours, stored in India", "We set it up with you, 10 minutes"],
     wa: "Get it on WhatsApp",
     waSub: "Your result is filled in, just press Send",

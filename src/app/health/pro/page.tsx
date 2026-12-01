@@ -3,6 +3,7 @@ import { getLang } from "@/lib/lang-server";
 import { getPatientPro, trialUsed } from "@/lib/health/patient-pro";
 import { PATIENT_FEATURES, PATIENT_PRO } from "@/lib/health/pro-plan";
 import { getTeam } from "@/lib/contact";
+import { GST_LABEL } from "@/lib/plans";
 import { activateAction, startTrialAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ const W = {
     pro: "Pro",
     perMonth: "/महीना",
     yearly: "या ₹4,999/साल (2 महीने मुफ़्त)",
-    gst: "+ 18% GST",
+    gst: GST_LABEL,
     trial: "7 दिन मुफ़्त आज़माएँ",
     trialUsed: "मुफ़्त ट्रायल इस फोन पर इस्तेमाल हो चुका है",
     buy: "WhatsApp पर Pro लें",
@@ -44,7 +45,7 @@ const W = {
     pro: "Pro",
     perMonth: "/month",
     yearly: "or ₹4,999/year (2 months free)",
-    gst: "+ 18% GST",
+    gst: GST_LABEL,
     trial: "Try free for 7 days",
     trialUsed: "The free trial was already used on this phone",
     buy: "Get Pro on WhatsApp",
@@ -112,7 +113,7 @@ export default async function PatientProPage({ searchParams }: { searchParams: P
             <s className="text-base font-normal text-slate-500">₹{PATIENT_PRO.mrpMonth}</s>
           </p>
           <p className="text-sm text-slate-300">
-            {w.yearly} · {w.gst}
+            {w.yearly}{w.gst ? ` · ${w.gst}` : ""}
           </p>
           {pro.status === "none" && (
             <div className="mt-3 grid gap-2">
