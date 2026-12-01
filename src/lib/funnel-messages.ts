@@ -2,7 +2,7 @@
 // Rules we keep: one idea and ONE link per message, the doctor's own name and numbers,
 // no fake urgency (only the real offer end date), at most one follow-up after silence, STOP always works.
 
-import { LAUNCH_OFFER_ENDS } from "./plans";
+import { GST_ENABLED, LAUNCH_OFFER_ENDS } from "./plans";
 import { inr, PLAN_NAME } from "./funnel";
 import type { PlanId } from "./plans";
 
@@ -72,7 +72,7 @@ export function leadMessage(stage: LeadStage, v: LeadVars): string {
         ? `${name}, आपके चेकअप का नतीजा याद है? 📊\n\nअनुमान: हर महीने लगभग *${inr(v.amount)}* के follow-up मरीज़ लौटकर नहीं आते।\n\n${plan} का पहला महीना इससे कहीं कम में आता है। आप चाहें तो आज ही चालू करवा दें, 10 मिनट लगते हैं।\n\n👉 "हाँ" लिखिए, या प्लान देखिए: ${app}/pricing`
         : `${name}, 60 सेकंड में जानिए आपकी clinic हर महीने कितना ₹ और कितने घंटे खो रही है 📊\n\n${app}/start?ref=day3\n\nनतीजा सिर्फ़ आपको दिखेगा, हमें कोई नंबर नहीं चाहिए।`;
     case "day7":
-      return `${name}, ये मेरा आख़िरी मैसेज है, वादा 🙏\n\nलॉन्च ऑफ़र ${endLabel()} तक है: AI Pro का पहला महीना ₹499 (+GST)।\n\nअगर अभी सही समय नहीं है तो कोई बात नहीं। जब भी clinic को आसान बनाना हो, बस "Hi" लिख दीजिए।\n\nआपके मरीज़ों के लिए शुभकामनाएँ 🩺`;
+      return `${name}, ये मेरा आख़िरी मैसेज है, वादा 🙏\n\nलॉन्च ऑफ़र ${endLabel()} तक है: AI Pro का पहला महीना ₹499${GST_ENABLED ? " (+GST)" : ""}।\n\nअगर अभी सही समय नहीं है तो कोई बात नहीं। जब भी clinic को आसान बनाना हो, बस "Hi" लिख दीजिए।\n\nआपके मरीज़ों के लिए शुभकामनाएँ 🩺`;
     case "paid_welcome":
       return `🎉 स्वागत है ${name}! Clinic Easy ${plan} आपकी clinic पर चालू हो गया है।\n\n✅ लॉगिन: ${app}/login\n✅ स्टाफ़ को 5 मिनट का डेमो पहले दिखाएँ: ${app}/demo?ref=welcome\n\nअगले 7 दिन मैं हर क़दम पर आपके साथ हूँ। कोई भी सवाल हो तो यहीं लिखिए 🙏`;
     case "onboard_day1":

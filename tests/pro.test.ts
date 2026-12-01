@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import {
   PLANS,
@@ -58,11 +58,37 @@ describe("Pro pricing", () => {
     expect(pctOff(PLANS.pro_max.mrpMonth, PLANS.pro_max.month)).toBe(38);
     expect(pctOff(PLANS.basic.mrpMonth, PLANS.basic.month)).toBe(50);
   });
-  it("charges GST on top, in paise", () => {
-    expect(amountPaise("pro", "month")).toBe(353_882);
-    expect(amountPaise("pro", "first_month")).toBe(58_882);
-    expect(amountPaise("pro", "year")).toBe(3_539_882);
+  it("charges the plain price while we have no GSTIN", () => {
+    expect(amountPaise("pro", "month")).toBe(299_900);
+    expect(amountPaise("pro", "first_month")).toBe(49_900);
+    expect(amountPaise("pro", "year")).toBe(2_999_900);
     expect(() => priceOf("pro_max", "first_month")).toThrow();
+  });
+  it("adds 18% GST on top once a valid GSTIN is set", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_GSTIN", "23ABCDE1234F1Z5");
+    try {
+      const p = await import("@/lib/plans");
+      expect(p.GST_ENABLED).toBe(true);
+      expect(p.GST_LABEL).toBe("+ 18% GST");
+      expect(p.amountPaise("pro", "month")).toBe(353_882);
+      expect(p.amountPaise("basic", "month")).toBe(58_882);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+  it("ignores a GSTIN that is not 15 characters", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_GSTIN", "pending");
+    try {
+      const p = await import("@/lib/plans");
+      expect(p.GST_ENABLED).toBe(false);
+      expect(p.GST_LABEL).toBe("");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
   it("keeps at least ~45% margin even if a clinic uses its full fair-use limit", () => {
     expect(monthlyProfit("pro", PLANS.pro.month).margin).toBeGreaterThanOrEqual(45);
@@ -117,8 +143,8 @@ describe("Basic online payment", () => {
     expect(isBuyablePlan("pro_max")).toBe(true);
     expect(isBuyablePlan("gold")).toBe(false);
     expect(isPaidPlan("basic")).toBe(false);
-    expect(amountPaise("basic", "month")).toBe(58882); // ₹499 + 18% GST
-    expect(amountPaise("basic", "year")).toBe(589882);
+    expect(amountPaise("basic", "month")).toBe(49_900); // ₹499, no GST until we have a GSTIN
+    expect(amountPaise("basic", "year")).toBe(499_900);
     const now = new Date("2026-11-25T00:00:00Z");
     const until = extendPlan({ plan: "basic", plan_until: "2026-12-10T00:00:00Z" }, "basic", "month", now);
     expect(until.toISOString().slice(0, 10)).toBe("2027-01-10");

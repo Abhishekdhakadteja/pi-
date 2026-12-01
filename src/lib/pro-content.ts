@@ -1,7 +1,7 @@
 // Words for the Clinic Easy Pro pricing page and upgrade prompts, in both languages.
 
 import type { Lang } from "./i18n";
-import type { PlanId } from "./plans";
+import { GST_LABEL, type PlanId } from "./plans";
 
 const hi = {
   heroKicker: "लॉन्च ऑफ़र · सीमित समय",
@@ -13,7 +13,7 @@ const hi = {
   yearlySave: "2 महीने+ मुफ़्त",
   perMonth: "/महीना",
   perYear: "/साल",
-  plusGst: "+ 18% GST",
+  plusGst: GST_LABEL,
   off: (n: number) => `${n}% OFF`,
   firstMonth: (p: string) => `पहला महीना सिर्फ़ ${p}`,
   firstMonthTag: "90% OFF पहला महीना",
@@ -87,7 +87,7 @@ const en: ProWords = {
   yearlySave: "2+ months free",
   perMonth: "/month",
   perYear: "/year",
-  plusGst: "+ 18% GST",
+  plusGst: GST_LABEL,
   off: (n: number) => `${n}% OFF`,
   firstMonth: (p: string) => `First month only ${p}`,
   firstMonthTag: "90% OFF first month",
