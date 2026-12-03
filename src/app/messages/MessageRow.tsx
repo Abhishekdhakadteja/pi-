@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useT } from "@/components/LangProvider";
 import { markReminderSent, prepareReminders } from "./actions";
 
-export function SendRow({ id, href }: { id: string; href: string }) {
+export function SendRow({ id, href, smsHref }: { id: string; href: string; smsHref: string }) {
   const { t } = useT();
   const [opened, setOpened] = useState(false);
   const [pending, start] = useTransition();
@@ -19,6 +19,9 @@ export function SendRow({ id, href }: { id: string; href: string }) {
       >
         ✓ {t("markSent")}
       </button>
+      <a href={smsHref} className="btn-small col-span-2 bg-sky-600 text-center text-white" onClick={() => setOpened(true)} data-testid="send-sms">
+        💬 {t("sendBySms")}
+      </a>
     </div>
   );
 }

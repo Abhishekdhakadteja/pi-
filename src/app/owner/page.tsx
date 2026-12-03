@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { addDays, todayIST } from "@/lib/dates";
 import { logout } from "@/app/login/actions";
 import { BrandMark } from "@/components/BrandMark";
-import { NewClinicForm, ClinicPauseButton, ClinicPlanForm, ResetPasswordForm, SignupReview } from "./OwnerForms";
+import { NewClinicForm, ClinicPauseButton, ClinicPlanForm, ProTrialForm, ResetPasswordForm, SignupReview } from "./OwnerForms";
 import { signupRef, specialtyLabel } from "@/lib/signup";
 import { PatientProForm } from "./PatientProForm";
 import { LeadComposer } from "./LeadComposer";
@@ -309,6 +309,7 @@ export default async function OwnerPage() {
                 </div>
               </div>
               <ClinicPlanForm clinicId={c.id} label={c.planLabel} />
+              <ProTrialForm clinicId={c.id} />
               <ul className="mt-3 flex flex-col gap-1 text-sm">
                 {c.staff.map((s, i) => (
                   <li key={i} className={s.active ? "" : "line-through opacity-60"}>

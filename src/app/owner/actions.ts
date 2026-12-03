@@ -237,6 +237,35 @@ export async function setClinicPlan(
 }
 
 /**
+ * Free Pro trial / pilot from the owner (no payment, no keys): Pro for `days` days (0 = end it now).
+ * Uses the same trial columns as the doctor's own 14-day trial, so nothing new in the database:
+ * after the last day the clinic simply goes back to Basic, with all its data kept.
+ * No payment row is written, so the clinic's revenue stays true and its 90%-off first month stays open.
+ */
+export async function grantProTrial(clinicId: string, days: number, note: string): Promise<{ ok: boolean; error?: string; until?: string }> {
+  const owner = await assertOwner();
+  const { isOwnerTrialDays, ownerTrialEnd } = await import("@/lib/plans");
+  const { getClinicPlanRow } = await import("@/lib/subscription");
+  if (!isOwnerTrialDays(days)) return { ok: false, error: "गलत दिन।" };
+  const row = await getClinicPlanRow(clinicId);
+  if (!row) return { ok: false, error: "पहले Pro वाला SQL (database update) चलाएँ।" };
+  const until = ownerTrialEnd(days).toISOString();
+  const db = supabaseAdmin();
+  const { error } = await db.from("clinics").update({ pro_trial_ends_at: until, pro_trial_used: true }).eq("id", clinicId);
+  if (error) return { ok: false, error: "बदलाव नहीं हो पाया।" };
+  await db.from("audit_log").insert({
+    clinic_id: clinicId,
+    user_id: owner.id,
+    action: days === 0 ? "owner_trial_off" : "owner_trial_on",
+    record_table: "clinics",
+    record_id: clinicId,
+    details: { days, until, note: cleanText(note, 200) || null, by: owner.email },
+  });
+  revalidatePath("/owner");
+  return { ok: true, until };
+}
+
+/**
  * Patient Health Pro (₹499/month): after the patient pays (UPI/WhatsApp), the owner makes a signed
  * activation link and sends it on WhatsApp. No database row: the link itself carries the expiry.
  */
