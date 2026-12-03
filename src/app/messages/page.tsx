@@ -4,7 +4,7 @@ import { getT } from "@/lib/lang-server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { audit } from "@/lib/audit";
 import { formatDate } from "@/lib/dates";
-import { waLink } from "@/lib/share";
+import { smsLink, waLink } from "@/lib/share";
 import { PrepareButton, SendRow } from "./MessageRow";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function MessagesPage() {
               </span>
             </div>
             <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{r.message}</p>
-            <SendRow id={r.id} href={waLink(r.patient!.phone, r.message)} />
+            <SendRow id={r.id} href={waLink(r.patient!.phone, r.message)} smsHref={smsLink(r.patient!.phone, r.message)} />
           </li>
         ))}
       </ul>

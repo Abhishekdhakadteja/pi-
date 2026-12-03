@@ -7,6 +7,16 @@ export function waLink(phone: string, text: string): string {
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
 
+/**
+ * Opens the phone's own SMS app with the number and text filled in, for patients without
+ * WhatsApp (e.g. elderly). Sent from the clinic phone's normal SMS plan: no API, no cost to us.
+ * "?&body=" works on both Android and iPhone.
+ */
+export function smsLink(phone: string, text: string): string {
+  const to = /^[6-9][0-9]{9}$/.test(phone) ? `+91${phone}` : "";
+  return `sms:${to}?&body=${encodeURIComponent(text)}`;
+}
+
 /** Valid UPI ID, e.g. drsharma@okaxis or 9876543210@ybl. */
 export function isValidUpiId(v: unknown): v is string {
   return typeof v === "string" && /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(v);

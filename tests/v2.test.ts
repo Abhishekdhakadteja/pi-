@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidUpiId, rxMessage, upiLink, waLink } from "@/lib/share";
+import { isValidUpiId, rxMessage, smsLink, upiLink, waLink } from "@/lib/share";
 import { parseAmount, rupees, summarize } from "@/lib/money";
 import { parseRxLines } from "@/lib/rx";
 import { moneyRange } from "@/lib/dates";
@@ -88,5 +88,12 @@ describe("prescription", () => {
     expect(m).toContain("Dr. Sharma का पर्चा");
     expect(m).toContain("1. Tab A — 1-0-1, खाने के बाद, 5 दिन");
     expect(m).toContain("अगली बार मिलें: 17 नव॰");
+  });
+});
+
+describe("free SMS link (patients without WhatsApp)", () => {
+  it("opens the phone's SMS app with number and text", () => {
+    expect(smsLink("9876543210", "Namaste & hello")).toBe("sms:+919876543210?&body=Namaste%20%26%20hello");
+    expect(smsLink("123", "x")).toBe("sms:?&body=x");
   });
 });
