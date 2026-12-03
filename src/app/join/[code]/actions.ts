@@ -12,8 +12,10 @@ export type JoinState = { error?: InviteStatus | "err_phone" | "err_password" | 
  * A new staff member accepts an invite. The clinic is NEVER taken from this form: the database
  * reads it from the invite (complete_staff_invite). Steps:
  *  1. claim_staff_invite: atomically marks the code used, only if the mobile number matches.
- *  2. create the login (Supabase Auth).
- *  3. complete_staff_invite: creates the staff row in the invite's clinic.
+ *  2. create the login (Supabase Auth), or, when they come back to the clinic that removed them,
+ *     switch their own old login back on with the new password.
+ *  3. complete_staff_invite: creates (or brings back) the staff row in the invite's clinic. An old,
+ *     switched-off row in ANOTHER clinic gives up the number for good.
  * If 2 or 3 fails, everything is undone and the code can be tried again.
  */
 export async function acceptInvite(_prev: JoinState, form: FormData): Promise<JoinState> {
@@ -30,21 +32,49 @@ export async function acceptInvite(_prev: JoinState, form: FormData): Promise<Jo
   const c = claim as { status: InviteStatus; invite_id?: string; role?: Role };
   if (c.status !== "ok" || !c.invite_id) return { error: c.status };
 
-  const email = staffLoginEmail(phone, randomBytes(6).toString("hex"));
-  const { data: created, error: e2 } = await db.auth.admin.createUser({ email, password, email_confirm: true });
-  if (e2 || !created.user) {
-    await db.rpc("release_staff_invite", { p_invite: c.invite_id });
-    return { error: "error" };
+  // Coming back to the clinic that removed them? Then their own old login is switched back on
+  // (same id, same history). Otherwise a fresh login is made for the new clinic.
+  const { data: inv } = await db.from("staff_invites").select("clinic_id").eq("id", c.invite_id).maybeSingle();
+  const { data: back } = inv
+    ? await db
+        .from("users")
+        .select("id, email")
+        .eq("clinic_id", inv.clinic_id)
+        .eq("phone", phone)
+        .eq("active", false)
+        .is("moved_out_at", null)
+        .maybeSingle()
+    : { data: null };
+
+  let email: string;
+  let userId: string;
+  if (back?.email) {
+    email = back.email;
+    userId = back.id;
+    const { error: e2 } = await db.auth.admin.updateUserById(userId, { password, ban_duration: "none" });
+    if (e2) {
+      await db.rpc("release_staff_invite", { p_invite: c.invite_id });
+      return { error: "error" };
+    }
+  } else {
+    email = staffLoginEmail(phone, randomBytes(6).toString("hex"));
+    const { data: created, error: e2 } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+    if (e2 || !created.user) {
+      await db.rpc("release_staff_invite", { p_invite: c.invite_id });
+      return { error: "error" };
+    }
+    userId = created.user.id;
   }
   const { data: done, error: e3 } = await db.rpc("complete_staff_invite", {
     p_invite: c.invite_id,
-    p_user: created.user.id,
+    p_user: userId,
     p_email: email,
   });
   if (e3 || !done) {
-    await db.auth.admin.deleteUser(created.user.id);
+    if (back?.email) await db.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+    else await db.auth.admin.deleteUser(userId);
     await db.rpc("release_staff_invite", { p_invite: c.invite_id });
-    return { error: "error" };
+    return { error: e3?.code === "23505" ? "phone_taken" : "error" };
   }
 
   // Log them in on this phone and open their own screen.
