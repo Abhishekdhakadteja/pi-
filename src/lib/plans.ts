@@ -262,6 +262,16 @@ export function isPaidPlan(x: unknown): x is PaidPlanId {
 export function isBuyablePlan(x: unknown): x is BuyablePlanId {
   return x === "basic" || isPaidPlan(x);
 }
+/** Free Pro trial lengths the owner can give a clinic from /owner (0 = end the trial now). */
+export const OWNER_TRIAL_DAYS = [7, 15, 30, 45, 60] as const;
+export function isOwnerTrialDays(x: unknown): x is number {
+  return x === 0 || (OWNER_TRIAL_DAYS as readonly number[]).includes(x as number);
+}
+/** End of a free trial the owner gives: `days` from now (0 = right now, i.e. trial ends). */
+export function ownerTrialEnd(days: number, now: Date = new Date()): Date {
+  return new Date(now.getTime() + days * DAY);
+}
+
 export function isCycle(x: unknown): x is Cycle {
   return x === "month" || x === "year" || x === "first_month";
 }

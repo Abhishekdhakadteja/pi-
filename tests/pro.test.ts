@@ -154,3 +154,21 @@ describe("Basic online payment", () => {
     expect(st.pro).toBe(false);
   });
 });
+
+describe("owner free trial / pilot", () => {
+  it("gives Pro for the chosen days, then the clinic is Basic again", async () => {
+    const { ownerTrialEnd, isOwnerTrialDays, planState } = await import("@/lib/plans");
+    const now = new Date("2026-12-03T10:00:00Z");
+    const until = ownerTrialEnd(15, now).toISOString();
+    const row = { plan: "basic", plan_until: null, pro_trial_ends_at: until, pro_trial_used: true };
+    const s = planState(row, now);
+    expect(s.pro).toBe(true);
+    expect(s.trial).toBe(true);
+    expect(s.tier).toBe("pro");
+    expect(s.daysLeft).toBe(15);
+    expect(planState(row, new Date("2026-12-19T10:00:00Z")).pro).toBe(false);
+    expect(isOwnerTrialDays(15)).toBe(true);
+    expect(isOwnerTrialDays(0)).toBe(true);
+    expect(isOwnerTrialDays(999)).toBe(false);
+  });
+});

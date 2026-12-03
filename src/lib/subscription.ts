@@ -41,7 +41,8 @@ export async function hasPaidBefore(clinicId: string): Promise<boolean> {
     .from("subscription_payments")
     .select("id", { count: "exact", head: true })
     .eq("clinic_id", clinicId)
-    .eq("status", "paid");
+    .eq("status", "paid")
+    .gt("amount_paise", 0); // a free ₹0 grant by the owner is not a payment: the clinic keeps its 90% offer
   return (count ?? 0) > 0;
 }
 

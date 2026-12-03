@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
-import { approveSignup, createClinic, ownerResetPassword, rejectSignup, setClinicActive, setClinicPlan, type OwnerResetResult } from "./actions";
+import { approveSignup, createClinic, ownerResetPassword, rejectSignup, setClinicActive, setClinicPlan, grantProTrial, type OwnerResetResult } from "./actions";
 
 export function NewClinicForm() {
   const ref = useRef<HTMLFormElement>(null);
@@ -170,6 +170,43 @@ export function ClinicPlanForm({ clinicId, label }: { clinicId: string; label: s
             🎉 Doctor को Welcome + डेमो लिंक WhatsApp पर भेजें
           </a>
         ))}
+    </div>
+  );
+}
+
+/** Free Pro trial / pilot clinic: N days of Pro, no payment. Ends by itself and the clinic goes back to Basic. */
+export function ProTrialForm({ clinicId }: { clinicId: string }) {
+  const [pending, start] = useTransition();
+  const [days, setDays] = useState(15);
+  const [note, setNote] = useState("Pilot");
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="mt-3 rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
+      <div className="mb-2 text-sm font-semibold text-violet-900">🎁 फ्री Pro ट्रायल / पायलट (कोई भुगतान नहीं)</div>
+      <div className="flex flex-wrap items-end gap-2 text-sm">
+        <select className="input w-auto" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Trial days">
+          {[7, 15, 30, 45, 60, 0].map((d) => (
+            <option key={d} value={d}>
+              {d === 0 ? "ट्रायल बंद करें" : `${d} दिन`}
+            </option>
+          ))}
+        </select>
+        <input className="input w-36" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="नोट (जैसे Pilot)" />
+        <button
+          type="button"
+          className="btn-small bg-violet-600 text-white"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await grantProTrial(clinicId, days, note);
+              setMsg(r.ok ? (days === 0 ? "✓ ट्रायल बंद, क्लिनिक अब Basic पर" : `✓ फ्री Pro चालू, ${r.until?.slice(0, 10)} तक`) : (r.error ?? "Error"));
+            })
+          }
+        >
+          {pending ? "…" : "चालू करें"}
+        </button>
+      </div>
+      {msg && <div className="mt-1 text-xs text-violet-900">{msg}</div>}
     </div>
   );
 }
