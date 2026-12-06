@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/validate";
 import { ROLE_HOME, type Role } from "@/lib/staff";
+import { isOwnerEmail, parseOwnerEmails } from "@/lib/owner-utils";
 
 export type LoginState = { error?: "loginFailed" | "noStaffProfile" | "pendingSignup" | "err_generic" };
 
@@ -37,6 +38,8 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
 
   const { data: profile } = await supabase.from("users").select("role, active").eq("id", data.user.id).maybeSingle();
   if (!profile?.active) {
+    // The Clinic Easy owner may have no clinic at all (e.g. after all clinics were cleared): open the owner panel.
+    if (!profile && isOwnerEmail(data.user.email, parseOwnerEmails(process.env.OWNER_EMAILS))) redirect("/owner");
     await supabase.auth.signOut();
     return { error: (await isPendingSignup({ id: data.user.id })) ? "pendingSignup" : "noStaffProfile" };
   }
