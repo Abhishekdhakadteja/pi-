@@ -122,3 +122,14 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 GSTIN मिलने तक ऐप कोई GST नहीं जोड़ता: Basic ₹499, Pro ₹2,999 वगैरह सीधे यही रकम Razorpay पर कटती है।
 GSTIN मिलते ही Netlify → Environment variables में `NEXT_PUBLIC_GSTIN` = अपना 15 अक्षर का GSTIN डालें और फिर से deploy करें।
 उसके बाद हर कीमत पर "+ 18% GST" दिखेगा और Razorpay रकम में 18% जुड़ जाएगा। Razorpay Payment Button (Basic) की रकम Razorpay डैशबोर्ड में अलग से बदलनी होगी।
+
+## Telegram alerts for /meet (free)
+
+Doctors pick a meeting time on `/meet` (link inside each invitation). To get an instant alert:
+
+1. In Telegram open **@BotFather** → `/newbot` → any name, e.g. `ClinicEasyAlertsBot` → copy the token.
+2. Abhishek and Aniket each open the new bot and press **Start**.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser; copy each `"chat":{"id":…}` number.
+4. Netlify → Site configuration → Environment variables: `TELEGRAM_BOT_TOKEN` (mark secret) and `TELEGRAM_CHAT_IDS` = `id1,id2`. Redeploy.
+
+Without these, bookings still save and show on `/owner` (section 🗓), and the doctor gets a WhatsApp button to send the time.

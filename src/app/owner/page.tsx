@@ -12,6 +12,9 @@ import { LeadComposer } from "./LeadComposer";
 import { FUNNEL_STEPS } from "@/lib/funnel";
 import { serverEnv } from "@/lib/server-env";
 import { planState, type ClinicPlanRow } from "@/lib/plans";
+import { PLACES, SLOTS, dateLabelHi, timeLabel } from "@/lib/meet";
+import { waLink } from "@/lib/whatsapp";
+import { telegramReady } from "@/lib/telegram";
 
 export const metadata: Metadata = { title: "Owner · Clinic Easy", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -125,11 +128,26 @@ async function loadFunnel(): Promise<{ steps: { step: string; n: number }[]; dem
   return { steps: FUNNEL_STEPS.map((step) => ({ step, n: count.get(step) ?? 0 })), demos: demos.count ?? 0 };
 }
 
+type MeetingRow = { id: number; name: string; clinic: string | null; phone: string; meet_date: string; slot: string; meet_time: string | null; place: string; note: string | null; ref: string | null; created_at: string };
+
+/** Doctors who picked a meeting time on /meet (from today on). Table missing -> null. */
+async function loadMeetings(): Promise<MeetingRow[] | null> {
+  const { data, error } = await supabaseAdmin()
+    .from("meeting_requests")
+    .select("id,name,clinic,phone,meet_date,slot,meet_time,place,note,ref,created_at")
+    .gte("meet_date", todayIST())
+    .neq("status", "cancelled")
+    .order("meet_date")
+    .order("meet_time", { nullsFirst: false })
+    .limit(100);
+  return error ? null : ((data ?? []) as MeetingRow[]);
+}
+
 const ROLE_HI: Record<string, string> = { doctor: "Doctor", admin: "Admin", attender: "Attender" };
 
 export default async function OwnerPage() {
   const owner = await requireOwner();
-  const [all, signups, errors, funnel] = await Promise.all([loadClinics(), loadPendingSignups(), loadErrors(), loadFunnel()]);
+  const [all, signups, errors, funnel, meetings] = await Promise.all([loadClinics(), loadPendingSignups(), loadErrors(), loadFunnel(), loadMeetings()]);
   const pendingIds = new Set(signups.map((p) => p.id));
   const clinics = all.filter((c) => !pendingIds.has(c.id));
   const active = clinics.filter((c) => c.staff.some((s) => s.active)).length;
@@ -221,6 +239,38 @@ export default async function OwnerPage() {
           </ul>
         </section>
       )}
+
+      <section id="meetings" className="card mb-6" data-testid="owner-meetings">
+        <h2 className="mb-1 text-xl font-bold">🗓 Doctors से मीटिंग (/meet)</h2>
+        <p className="mb-3 text-sm text-slate-500">
+          निमंत्रण से doctor ने जो समय चुना। {telegramReady() ? "हर नई बुकिंग Telegram पर भी आती है।" : "Telegram अलर्ट अभी बंद है (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_IDS सेट करें)।"}
+        </p>
+        {meetings === null ? (
+          <p className="text-sm text-amber-700">Meeting का database update अभी नहीं चला।</p>
+        ) : meetings.length === 0 ? (
+          <p className="text-sm text-slate-500">अभी कोई मीटिंग नहीं।</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {meetings.map((m) => (
+              <li key={m.id} className="rounded-xl border border-slate-200 p-3 text-sm">
+                <div className="font-bold">
+                  {dateLabelHi(m.meet_date)} · {SLOTS.find((s) => s.id === m.slot)?.hi ?? m.slot}
+                  {m.meet_time ? ` ${timeLabel(m.meet_time)}` : ""} · {m.name}
+                  {m.clinic ? ` (${m.clinic})` : ""}
+                </div>
+                <div className="text-slate-600">
+                  {PLACES.find((p) => p.id === m.place)?.hi ?? m.place} · +91 {m.phone}
+                  {m.ref ? ` · ${m.ref}` : ""}
+                  {m.note ? ` · ${m.note}` : ""}
+                </div>
+                <a className="mt-1 inline-block font-semibold text-emerald-700 underline" href={waLink(`नमस्ते ${m.name} जी 🙏 Clinic Easy से। आपका समय पक्का है: ${dateLabelHi(m.meet_date)} ${m.meet_time ? timeLabel(m.meet_time) : SLOTS.find((s) => s.id === m.slot)?.hi ?? ""}। मिलते हैं!`, m.phone)}>
+                  WhatsApp पर पक्का करें
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="card mb-6" data-testid="owner-funnel">
         <h2 className="mb-1 text-xl font-bold">🧭 Doctor journey (पिछले 7 दिन)</h2>
