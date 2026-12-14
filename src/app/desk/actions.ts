@@ -10,7 +10,8 @@ import type { ErrorCode } from "@/lib/i18n";
 
 type Fail = { ok: false; error: ErrorCode };
 
-const DESK_ROLES = ["attender", "admin"] as const;
+// The doctor can also add a patient and give a token (small clinics often have no attender).
+const DESK_ROLES = ["attender", "admin", "doctor"] as const;
 
 /** Find all patients (family members) on one phone number. */
 export async function searchPatients(phoneInput: string): Promise<{ ok: true; phone: string; patients: PatientSummary[] } | Fail> {
