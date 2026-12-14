@@ -12,12 +12,24 @@ import type { ErrorCode } from "@/lib/i18n";
 type View = "search" | "add" | "patient" | "result";
 
 /** voice: mic buttons on the desk forms (Pro, like doctor voice notes); voiceLocked: the one-line Pro hint for Basic. */
-export function DeskClient({ voice = false, voiceLocked = null }: { voice?: boolean; voiceLocked?: string | null }) {
+export function DeskClient({
+  voice = false,
+  voiceLocked = null,
+  initialPatient = null,
+  startNew = false,
+}: {
+  voice?: boolean;
+  voiceLocked?: string | null;
+  /** Opened from the patient register ("Give token"): go straight to this patient. */
+  initialPatient?: PatientSummary | null;
+  /** Opened with ?new=1: go straight to the new patient form. */
+  startNew?: boolean;
+}) {
   const { t, lang } = useT();
-  const [view, setView] = useState<View>("search");
+  const [view, setView] = useState<View>(initialPatient ? "patient" : startNew ? "add" : "search");
   const [phone, setPhone] = useState("");
   const [patients, setPatients] = useState<PatientSummary[] | null>(null);
-  const [chosen, setChosen] = useState<PatientSummary | null>(null);
+  const [chosen, setChosen] = useState<PatientSummary | null>(initialPatient);
   const [booking, setBooking] = useState<BookResult | null>(null);
   const [otherDay, setOtherDay] = useState(false);
   const [day, setDay] = useState(addDays(todayIST(), 1));
@@ -81,8 +93,20 @@ export function DeskClient({ voice = false, voiceLocked = null }: { voice?: bool
 
       {view === "search" && (
         <>
+          <button
+            type="button"
+            data-testid="new-patient"
+            className="btn-primary min-h-20 flex-col gap-0.5 text-2xl"
+            onClick={() => {
+              setPatients(null);
+              setView("add");
+            }}
+          >
+            <span>➕ {t("newPatientBig")}</span>
+            <span className="text-sm font-medium opacity-80">{t("newPatientSub")}</span>
+          </button>
           <form onSubmit={doSearch} className="card flex flex-col gap-3">
-            <label className="label" htmlFor="phone">{t("searchByPhone")}</label>
+            <label className="label" htmlFor="phone">{t("orSearchOld")}</label>
             <input
               id="phone"
               className="input text-3xl tracking-wider"
@@ -135,7 +159,7 @@ export function DeskClient({ voice = false, voiceLocked = null }: { voice?: bool
           voiceLocked={voiceLocked}
           phone={phone}
           pending={pending}
-          showNotFound={!patients?.length}
+          showNotFound={patients !== null && patients.length === 0}
           onCancel={reset}
           onSubmit={(input) =>
             run(
