@@ -1,11 +1,13 @@
 {
-  // Cloudflare standby copy of Clinic Easy (Workers + OpenNext). Live traffic still goes to Netlify.
+  // Clinic Easy on Cloudflare Workers (OpenNext). Live traffic still goes to Netlify until go-live.
   // Deploy: .github/workflows/cloudflare-standby.yml (runs only when CLOUDFLARE_API_TOKEN is set).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "clinic-easy",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // 03:30 UTC = 9:00 AM India. The job only runs when REMINDERS_ON=1 (see cloudflare/worker.mjs).
+  "triggers": { "crons": ["30 3 * * *"] },
   "observability": { "enabled": true }
 }

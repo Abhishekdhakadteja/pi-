@@ -49,6 +49,23 @@ GitHub: **Settings → Secrets and variables → Actions → New repository secr
 1. Standby URL खोलकर login check करें।
 2. Supabase → Authentication → URL Configuration में standby URL जोड़ें।
 3. Clinics को नया link भेजें (या अपना domain हो तो DNS Cloudflare पर point करें)।
-4. Daily reminders: `wrangler.jsonc` में `"triggers": { "crons": ["30 3 * * *"] }` जोड़ना होगा (Netlify cron की जगह)। यह switch के समय करें, अभी नहीं, ताकि reminders दो बार न जाएँ।
+4. Daily reminders: अब तैयार हैं (`cloudflare/worker.mjs` + `wrangler.jsonc` cron 9:00 AM India)। ये सिर्फ़ तब चलते हैं जब workflow **go_live = true** से चलाया जाए, ताकि Netlify और Cloudflare दोनों से reminder दो बार न जाए।
 
 Long term: अपना domain (जैसे clinic-easy.in, ~₹800/साल) Cloudflare DNS पर रखें। तब Netlify से Cloudflare पर switch सिर्फ एक DNS बदलाव होगा, clinics को नया link नहीं भेजना पड़ेगा।
+
+
+## 6. Update 2026-12-14: Netlify free credits खत्म, Cloudflare पर पूरा shift
+
+Checked (official pages, 14 Dec 2026):
+
+| Host | Price | Limit | Limit पर क्या होता है |
+|---|---|---|---|
+| Netlify Free | $0 | 300 credits/महीना (हर production deploy 15) | site/deploy रुक जाते हैं, credits खरीद नहीं सकते |
+| Netlify Personal | $9/महीना | 1,000 credits | फिर भी site pause (auto-recharge off हो तो) |
+| Cloudflare Workers Free | $0 | 100,000 requests/दिन, **10 ms CPU/request**, bundle 3 MiB gzip | उस request पर error 1102/1027, site बाकी चलती है |
+| Cloudflare Workers Paid | $5/महीना | 1 करोड़ requests + 3 करोड़ CPU-ms/महीना, bundle 10 MiB | थोड़ा extra charge, site बंद नहीं होती |
+| Vercel Hobby | $0 | Terms: सिर्फ़ personal/non-commercial use | Clinic Easy (paid SaaS) के लिए मना |
+
+हमारी app: Workers bundle **2.66 MiB gzip** (free limit 3 MiB, 89% भरा)। Local test में pages 13-35 ms में बने (Cloudflare की असली machine तेज़ है, पर logged-in pages 10 ms से ऊपर जा सकते हैं)। इसलिए: free पर शुरू करें, error 1102 दिखे या bundle 3 MiB पार करे तो Workers Paid $5 लें।
+
+**Go-live (Aniket की हाँ के बाद):** Actions → Cloudflare standby → Run workflow → `go_live` ✓। इससे Cloudflare copy reminders भेजेगी और APP_URL अपना workers.dev पता होगा। फिर: Supabase Auth URL में नया पता, `site-health.yml` का SITE, और doctor invitation pages (`docs/i/*.html`) के links नए पते पर।

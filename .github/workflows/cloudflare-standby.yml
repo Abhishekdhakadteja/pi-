@@ -21,6 +21,11 @@ name: Cloudflare standby
 
 on:
   workflow_dispatch:
+    inputs:
+      go_live:
+        description: "Go live: make this Cloudflare copy the main site (turns on daily reminders here and sets APP_URL to the workers.dev address). Only after Aniket's yes."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,7 +84,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy
+        run: |
+          set -o pipefail
+          npx wrangler deploy | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          echo "worker_url=$URL" >> "$GITHUB_OUTPUT"
+          echo "::notice::Cloudflare copy is at ${URL:-(see log)}"
+        id: deploy
 
       - name: Copy server keys to the Worker
         if: steps.gate.outputs.run == 'true'
@@ -108,8 +119,19 @@ jobs:
           SIGNUP_EMAIL_FROM: ${{ secrets.SIGNUP_EMAIL_FROM }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          GO_LIVE: ${{ inputs.go_live }}
+          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
         run: |
           set -euo pipefail
+          # Go-live: this copy sends the daily reminders and builds links with its own address.
+          # Standby (default): reminders stay off here so Netlify and Cloudflare never both send.
+          if [ "$GO_LIVE" = "true" ]; then
+            export REMINDERS_ON=1
+            if [ -n "$WORKER_URL" ]; then export APP_URL="$WORKER_URL"; fi
+          else
+            export REMINDERS_ON=0
+          fi
+          SECRET_NAMES="$SECRET_NAMES REMINDERS_ON"
           # Build a JSON of only the listed names that are set. Values never reach the log.
           node -e '
             const out = {};
