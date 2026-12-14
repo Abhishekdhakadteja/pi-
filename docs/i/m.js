@@ -20,4 +20,5 @@ document.getElementById("go").onclick=function(){
  const txt="🗓 मीटिंग का समय\n"+ME.name+(ME.clinic?" ("+ME.clinic+")":"")+"\n⏰ "+ds+" · "+S[st.s].id+(st.t!==null?" "+tl(st.t):" ("+S[st.s].r+")")+"\n📍 "+P[st.p]+"\n🔖 "+ME.ref;
  location.href="https://wa.me/"+TO+"?text="+encodeURIComponent(txt);
 };
+if(S.every(s=>s.t.every(gone)))st.d=1;
 draw();})();
