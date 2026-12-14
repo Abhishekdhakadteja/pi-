@@ -15,8 +15,9 @@
 # Repository secrets used (the same values as on Netlify; missing ones are skipped):
 #   CLOUDFLARE_API_TOKEN      required. Token from the "Edit Cloudflare Workers" template.
 #   CLOUDFLARE_ACCOUNT_ID     optional. Needed only if the token can see more than one account.
-#   SUPABASE_SERVICE_ROLE_KEY, PATIENT_SESSION_SECRET, CRON_SECRET, OWNER_EMAILS, and any of the
-#   optional keys listed in SECRET_NAMES below.
+#   SUPABASE_SERVICE_ROLE_KEY and OWNER_EMAILS (needed), and any of the optional keys listed in
+#   SECRET_NAMES below. PATIENT_SESSION_SECRET and CRON_SECRET are made automatically the first
+#   time if they are not in GitHub secrets (Netlify hides their values).
 name: Cloudflare standby
 
 on:
@@ -132,6 +133,21 @@ jobs:
             export REMINDERS_ON=0
           fi
           SECRET_NAMES="$SECRET_NAMES REMINDERS_ON"
+          # Netlify hides secret values, so PATIENT_SESSION_SECRET and CRON_SECRET may be missing in
+          # GitHub. Then make a random one, but only the first time: once the Worker has it, keep it
+          # (a new PATIENT_SESSION_SECRET on every deploy would log patients out each time).
+          EXISTING=$(npx wrangler secret list --format json 2>/dev/null || echo "[]")
+          for NAME in PATIENT_SESSION_SECRET CRON_SECRET; do
+            if [ -z "${!NAME:-}" ]; then
+              if echo "$EXISTING" | grep -q "\"$NAME\""; then
+                echo "$NAME: already on the Worker, kept."
+              else
+                export "$NAME=$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+                echo "::add-mask::${!NAME}"
+                echo "$NAME: not in GitHub secrets, made a new random one for Cloudflare."
+              fi
+            fi
+          done
           # Build a JSON of only the listed names that are set. Values never reach the log.
           node -e '
             const out = {};
